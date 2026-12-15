@@ -11,6 +11,10 @@
 
 FROM public.ecr.aws/lambda/dotnet:10-arm64 AS core
 
+# Refresh the CA trust store before any network access
+RUN dnf upgrade -y ca-certificates \
+    && update-ca-trust extract
+
 # Install SSH, and other utilities
 RUN set -ex \
     && dnf install -y openssh-clients \
@@ -18,8 +22,8 @@ RUN set -ex \
     && mkdir -p /opt/tools \
     && mkdir -p /codebuild/image/config \
     && touch ~/.ssh/known_hosts \
-    && ssh-keyscan -t rsa,dsa,ed25519,ecdsa -H github.com >> ~/.ssh/known_hosts \
-    && ssh-keyscan -t rsa,dsa,ed25519,ecdsa -H bitbucket.org >> ~/.ssh/known_hosts \
+    && ssh-keyscan -t rsa,ed25519,ecdsa -H github.com >> ~/.ssh/known_hosts \
+    && ssh-keyscan -t rsa,ed25519,ecdsa -H bitbucket.org >> ~/.ssh/known_hosts \
     && chmod 600 ~/.ssh/known_hosts \
     && dnf install -y make gcc gettext \
     && dnf install -y \
@@ -34,7 +38,9 @@ RUN set -ex \
            perl-DBI perl-HTTP-Date perl-TimeDate perl-YAML-LibYAML \
            postgresql-devel procps-ng python-configobj readline-devel rsync sgml-common \
            tar tcl tk vim wget which xfsprogs xmlto xorg-x11-server-Xvfb xz-devel \
-           amazon-ecr-credential-helper
+           amazon-ecr-credential-helper git-lfs runc acl unzip \
+           automake binutils bison brotli file findutils flex libsecret-devel libtool \
+           libxkbfile-devel lz4 m4 mesa-libgbm-devel net-tools pigz pkg-config xorriso xz zip
 
 RUN /usr/sbin/useradd codebuild-user
 
@@ -46,21 +52,23 @@ FROM core AS tools
 
 # Install Git
 RUN set -ex \
-   && GIT_VERSION=2.53.0 \
-   && GIT_TAR_FILE=git-$GIT_VERSION.tar.gz \
-   && GIT_SRC=https://github.com/git/git/archive/v${GIT_VERSION}.tar.gz  \
-   && curl -L -o $GIT_TAR_FILE $GIT_SRC \
-   && tar zxf $GIT_TAR_FILE \
+   && GIT_VERSION=2.56.1 \
+   && GIT_SHA256=f0b0bf89264b9bd2e1c640363e7529643989da76281600473c50745cd34a607f \
+   && GIT_TAR_FILE=git-$GIT_VERSION.tar.xz \
+   && GIT_SRC=https://cdn.kernel.org/pub/software/scm/git/$GIT_TAR_FILE \
+   && curl -fsSL -o $GIT_TAR_FILE $GIT_SRC \
+   && echo "$GIT_SHA256  $GIT_TAR_FILE" | sha256sum -c - \
+   && tar xJf $GIT_TAR_FILE \
    && cd git-$GIT_VERSION \
-   && make -j$(nproc) prefix=/usr \
-   && make install prefix=/usr \
+   && make -j$(nproc) prefix=/usr NO_RUST=1 \
+   && make install prefix=/usr NO_RUST=1 \
    && cd .. && rm -rf git-$GIT_VERSION \
    && rm -rf $GIT_TAR_FILE /tmp/* \
    && git --version
 
 # Install AWS CLI v2
 # https://docs.aws.amazon.com/cli/latest/userguide/install-cliv2-linux.html
-RUN curl https://awscli.amazonaws.com/awscli-exe-linux-aarch64.zip -o /tmp/awscliv2.zip \
+RUN curl -fsSL https://awscli.amazonaws.com/awscli-exe-linux-aarch64.zip -o /tmp/awscliv2.zip \
     && unzip -q /tmp/awscliv2.zip -d /opt \
     && /opt/aws/install --update -i /usr/local/aws-cli -b /usr/local/bin \
     && rm /tmp/awscliv2.zip \
@@ -68,7 +76,9 @@ RUN curl https://awscli.amazonaws.com/awscli-exe-linux-aarch64.zip -o /tmp/awscl
     && aws --version
 
 # Install AWS SAM CLI
-RUN wget -nv https://github.com/aws/aws-sam-cli/releases/latest/download/aws-sam-cli-linux-arm64.zip -O /tmp/samcli.zip \
+# https://github.com/aws/aws-sam-cli/releases
+RUN SAM_VERSION=1.174.1 \
+    && curl -fsSL -o /tmp/samcli.zip https://github.com/aws/aws-sam-cli/releases/download/v${SAM_VERSION}/aws-sam-cli-linux-arm64.zip \
     && unzip -q /tmp/samcli.zip -d /opt \
     && /opt/install --update -i /usr/local/sam-cli -b /usr/local/bin \
     && rm /tmp/samcli.zip /opt/install \
@@ -76,24 +86,42 @@ RUN wget -nv https://github.com/aws/aws-sam-cli/releases/latest/download/aws-sam
     && sam --version
 
 # AWS Tools
-# https://docs.aws.amazon.com/eks/latest/userguide/install-aws-iam-authenticator.html https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ECS_CLI_installation.html
-RUN curl -sS -o /usr/local/bin/aws-iam-authenticator https://s3.us-west-2.amazonaws.com/amazon-eks/1.34.2/2025-11-13/bin/linux/arm64/aws-iam-authenticator \
-    && curl -sS -o /usr/local/bin/kubectl https://s3.us-west-2.amazonaws.com/amazon-eks/1.34.2/2025-11-13/bin/linux/arm64/kubectl \
-    && curl -sS -o /usr/local/bin/ecs-cli https://s3.amazonaws.com/amazon-ecs-cli/ecs-cli-linux-arm64-latest \
-    && curl -sS -L https://github.com/weaveworks/eksctl/releases/latest/download/eksctl_Linux_arm64.tar.gz | tar xz -C /usr/local/bin \
-    && chmod +x /usr/local/bin/kubectl /usr/local/bin/aws-iam-authenticator /usr/local/bin/ecs-cli /usr/local/bin/eksctl
+# https://docs.aws.amazon.com/eks/latest/userguide/install-kubectl.html https://github.com/eksctl-io/eksctl/releases
+# https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ECS_CLI_installation.html
+RUN set -ex \
+    && EKS_BIN_URL=https://s3.us-west-2.amazonaws.com/amazon-eks/1.36.2/2026-07-05/bin/linux/arm64 \
+    && EKSCTL_VERSION=0.233.0 \
+    && ECS_CLI_VERSION=v1.21.0 \
+    && ECS_CLI_SHA256=83c1c15b9dc00a24858cf3e1cac3c90fa30a6ef5f6e72787b8a07e476e2c1584 \
+    && cd /usr/local/bin \
+    && for bin in kubectl aws-iam-authenticator; do \
+           curl -fsSLO $EKS_BIN_URL/$bin \
+           && curl -fsSL $EKS_BIN_URL/$bin.sha256 | sha256sum -c - || exit 1 ; \
+       done \
+    && curl -fsSL -o /tmp/eksctl_Linux_arm64.tar.gz https://github.com/eksctl-io/eksctl/releases/download/v${EKSCTL_VERSION}/eksctl_Linux_arm64.tar.gz \
+    && curl -fsSL https://github.com/eksctl-io/eksctl/releases/download/v${EKSCTL_VERSION}/eksctl_checksums.txt \
+           | grep " eksctl_Linux_arm64.tar.gz$" | (cd /tmp && sha256sum -c -) \
+    && tar xzf /tmp/eksctl_Linux_arm64.tar.gz -C /usr/local/bin \
+    && rm /tmp/eksctl_Linux_arm64.tar.gz \
+    && curl -fsSL -o /usr/local/bin/ecs-cli https://s3.amazonaws.com/amazon-ecs-cli/ecs-cli-linux-arm64-${ECS_CLI_VERSION} \
+    && echo "$ECS_CLI_SHA256  /usr/local/bin/ecs-cli" | sha256sum -c - \
+    && chmod +x /usr/local/bin/kubectl /usr/local/bin/aws-iam-authenticator /usr/local/bin/eksctl /usr/local/bin/ecs-cli \
+    && kubectl version --client \
+    && eksctl version \
+    && ecs-cli --version
 #=======================  End of layer: tools  =================
 
 FROM tools AS dotnet_runtime
 
-ENV DOTNET_SDK_VERSION "10.0.100"
-ENV DOTNET_SDK_DOWNLOAD_URL "https://dotnetcli.blob.core.windows.net/dotnet/Sdk/$DOTNET_SDK_VERSION/dotnet-sdk-$DOTNET_SDK_VERSION-linux-arm64.tar.gz"
-ENV DOTNET_SDK_DOWNLOAD_SHA512 "24fc2b105ab8484c34213ef57ac4e6a36a6593241f0ebc6cf0a40ec2f5fea2d76de85c4b87b2a53814d194e32ec1288dd5053cd6f52768d79cd0ac948cbf84ea"
-ENV DOTNET_DIR "/var/lang/bin"
+# https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json
+ENV DOTNET_SDK_VERSION="10.0.404"
+ENV DOTNET_SDK_DOWNLOAD_URL="https://builds.dotnet.microsoft.com/dotnet/Sdk/$DOTNET_SDK_VERSION/dotnet-sdk-$DOTNET_SDK_VERSION-linux-arm64.tar.gz"
+ENV DOTNET_SDK_DOWNLOAD_SHA512="3533a3869da219cac45c567aadac3d8e96cdf1c6a04fe1c1d5fdeefea5d45af8424488f0144730d11b4a751f7ad546fb11e4c2b2725cd8401efee726711f8f11"
+ENV DOTNET_DIR="/var/lang/bin"
 
 RUN set -ex \
-    && curl -SL $DOTNET_SDK_DOWNLOAD_URL --output dotnet.tar.gz \
-    && echo "$DOTNET_SDK_DOWNLOAD_SHA512 dotnet.tar.gz" | sha512sum -c - \
+    && curl -fsSL $DOTNET_SDK_DOWNLOAD_URL -o dotnet.tar.gz \
+    && echo "$DOTNET_SDK_DOWNLOAD_SHA512  dotnet.tar.gz" | sha512sum -c - \
     && tar -zxf dotnet.tar.gz -C $DOTNET_DIR \
     && rm dotnet.tar.gz
 
@@ -102,8 +130,8 @@ ENV DOTNET_CLI_HOME=$LAMBDA_USER_HOME \
     PATH="$LAMBDA_USER_HOME/.dotnet/tools:$PATH"
 
 # Trigger the population of the local package cache
-ENV NUGET_XMLDOC_MODE skip
-ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT true
+ENV NUGET_XMLDOC_MODE="skip"
+ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT="true"
 RUN set -ex \
     && mkdir warmup \
     && cd warmup \
@@ -113,14 +141,14 @@ RUN set -ex \
     && rm -rf /tmp/NuGetScratch
 
 # Install Powershell Core
-# See instructions at https://docs.microsoft.com/en-us/powershell/scripting/setup/installing-powershell-core-on-linux
-ENV POWERSHELL_VERSION 7.5.4
-ENV POWERSHELL_DOWNLOAD_URL https://github.com/PowerShell/PowerShell/releases/download/v$POWERSHELL_VERSION/powershell-$POWERSHELL_VERSION-linux-arm64.tar.gz
-ENV POWERSHELL_DOWNLOAD_SHA 4B32D4CB86A43DFB83D5602D0294295BF22FAFBF9E0785D1AAEF81938CDA92F8
+# https://learn.microsoft.com/powershell/scripting/install/install-other-linux https://github.com/PowerShell/PowerShell/releases
+ENV POWERSHELL_VERSION="7.6.10"
+ENV POWERSHELL_DOWNLOAD_URL="https://github.com/PowerShell/PowerShell/releases/download/v$POWERSHELL_VERSION/powershell-$POWERSHELL_VERSION-linux-arm64.tar.gz"
+ENV POWERSHELL_DOWNLOAD_SHA="439432cdecf4418413b9a8f547e3ab4d9b40e8e4258913ec3d15fc92c67a9235"
 
 RUN set -ex \
-    && curl -SL $POWERSHELL_DOWNLOAD_URL --output powershell.tar.gz \
-    && echo "$POWERSHELL_DOWNLOAD_SHA powershell.tar.gz" | sha256sum -c - \
+    && curl -fsSL $POWERSHELL_DOWNLOAD_URL -o powershell.tar.gz \
+    && echo "$POWERSHELL_DOWNLOAD_SHA  powershell.tar.gz" | sha256sum -c - \
     && mkdir -p /opt/microsoft/powershell/$POWERSHELL_VERSION \
     && tar zxf powershell.tar.gz -C /opt/microsoft/powershell/$POWERSHELL_VERSION \
     && rm powershell.tar.gz \

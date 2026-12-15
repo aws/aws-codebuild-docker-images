@@ -1,29 +1,25 @@
 The Amazon CodeBuild Product includes the following third-party software/licensing:
 
 ----------------
-GeoIP-devel : LGPLv2+ and GPLv2+ and CC-BY-SA
+acl : GPL-2.0-or-later AND LGPL-2.1-or-later
 ----------------
-ImageMagick : ImageMagick
+amazon-ecr-credential-helper : Apache 2.0
 ----------------
 asciidoc : GPL+ and GPLv2+
 ----------------
+automake : GPLv2+ and GFDL and Public Domain and MIT
+----------------
+binutils : GPL-3.0-or-later AND (GPL-3.0-or-later WITH Bison-exception-2.2) AND (LGPL-2.0-or-later WITH GCC-exception-2.0) AND BSD-3-Clause AND GFDL-1.3-or-later AND GPL-2.0-or-later AND LGPL-2.1-or-later AND LGPL-2.0-or-later
+----------------
+bison : GPLv3+
+----------------
+brotli : MIT
+----------------
 bzip2-devel : BSD
-----------------
-bzr : GPLv2+
-----------------
-bzrtools : GPLv2+
-----------------
-cvs : BSD and GPL+ and GPLv2+ and LGPLv2+ and zlib and Public Domain
-----------------
-cvsps : GPL+
-----------------
-dbus-glib-devel : AFL and GPLv2+
 ----------------
 docbook-dtds : Copyright only
 ----------------
 docbook-style-xsl : DMIT
-----------------
-dpkg-dev : GPLv2 and GPLv2+ and LGPLv2+ and Public Domain and BSD
 ----------------
 e2fsprogs : GPLv2
 ----------------
@@ -33,25 +29,37 @@ expect : Public Domain
 ----------------
 fakeroot : GPLv3+ and LGPLv2+ and (GPL+ or Artistic)
 ----------------
-glib2-devel : LGPLv2+
+file : BSD
+----------------
+findutils : GPLv3+
+----------------
+flex : BSD and LGPLv2+
+----------------
+gcc : GPLv3+ and GPLv3+ with exceptions and GPLv2+ with exceptions and LGPLv2+ and BSD
+----------------
+gettext : GPLv3+ and LGPLv2+ and GFDL
+----------------
+git-lfs : Apache-2.0 AND BSD-2-Clause AND BSD-3-Clause AND ISC AND MIT AND MPL-2.0
+----------------
+glib2-devel : LGPL-2.1-or-later
 ----------------
 groff : GPLv3+ and GFDL and BSD and MIT
-----------------
-gtk3-devel : LGPLv2+
 ----------------
 gzip : GPLv3+ and GFDL
 ----------------
 icu : MIT and UCD and Public Domain
 ----------------
-iptables : GPLv2
+ImageMagick : ImageMagick
 ----------------
-jq : MIT and ASL 2.0 and CC-BY and GPLv3
+iptables : GPLv2 and Artistic Licence 2.0 and ISC
+----------------
+jq : MIT AND ICU AND CC-BY-3.0
 ----------------
 krb5-server : MIT
 ----------------
 libargon2-devel : Public Domain or ASL 2.0
 ----------------
-libcurl-devel : MIT
+libcurl-devel : curl
 ----------------
 libdb-devel : BSD and LGPLv2 and Sleepycat
 ----------------
@@ -59,23 +67,27 @@ libedit-devel : BSD
 ----------------
 libevent-devel : BSD
 ----------------
-libffi-devel : MIT and Public Domain
-----------------
-libgit2 : GPLv2 with exceptions
+libffi-devel : MIT
 ----------------
 libicu-devel : MIT and UCD and Public Domain
 ----------------
+libjpeg-devel : IJG
+----------------
 libpng-devel : zlib
+----------------
+libsecret-devel : LGPL-2.1-or-later AND Apache-2.0 AND (GPL-2.0-or-later OR TGPPL-1.0) AND LicenseRef-Fedora-Public-Domain
 ----------------
 libserf : ASL 2.0
 ----------------
-libsqlite3x-devel : zlib
-----------------
 libtidy-devel : W3C
 ----------------
-libunwind : BSD
+libtool : GPLv2+ and LGPLv2+ and GFDL
+----------------
+libunwind : MIT
 ----------------
 libwebp-devel : BSD
+----------------
+libxkbfile-devel : MIT-open-group AND HPND AND SMLNJ
 ----------------
 libxml2-devel : MIT
 ----------------
@@ -87,49 +99,59 @@ libyaml-devel : MIT
 ----------------
 libzip-devel : BSD
 ----------------
-mariadb-devel : GPLv2 with exceptions and LGPLv2 and BSD
+lz4 : GPLv2+ and BSD
 ----------------
-mercurial : GPLv2+
+m4 : GPLv3+
+----------------
+make : GPLv3+
+----------------
+mariadb105-devel : GPLv2 and LGPLv2
+----------------
+mesa-libgbm-devel : MIT AND BSD-3-Clause AND SGI-B-2.0
 ----------------
 mlocate : GPLv2
 ----------------
-mono-devel : LGPL-2.1
+ncurses-devel : MIT-open-group
 ----------------
-ncurses-devel : MIT
+net-tools : GPLv2+
 ----------------
 oniguruma-devel : BSD
 ----------------
 openssh-clients : BSD
 ----------------
-openssl : OpenSSL
+openssl : ASL 2.0
 ----------------
-openssl-devel : OpenSSL
+openssl-devel : ASL 2.0
 ----------------
-perl-DBD-SQLite : GPL+ or Artistic
+perl-DBD-SQLite : (GPL+ or Artistic) and Public Domain
 ----------------
-perl-DBI : GPL+ or Artistic
+perl-DBI : GPL-1.0-or-later OR Artistic-1.0-Perl
 ----------------
-perl-HTTP-Date : GPL+ or Artistic
-----------------
-perl-IO-Pty-Easy : GPL+ or Artistic
+perl-HTTP-Date : GPL-1.0-or-later OR Artistic-1.0-Perl
 ----------------
 perl-TimeDate : GPL+ or Artistic
 ----------------
 perl-YAML-LibYAML : GPL+ or Artistic
 ----------------
+pigz : zlib
+----------------
+pkg-config : ISC
+----------------
 postgresql-devel : PostgreSQL
 ----------------
 procps-ng : GPL+ and GPLv2 and GPLv2+ and GPLv3+ and LGPLv2+
 ----------------
+python-configobj : BSD
+----------------
 readline-devel : GPLv3+
 ----------------
-rsync : GPLv3+
+rsync : GPL-3.0-or-later
 ----------------
-sbt : BSD
+runc : ASL 2.0
 ----------------
 sgml-common : GPL+
 ----------------
-subversion-perl : ASL 2.0
+sqlite-devel : Public Domain
 ----------------
 tar : GPLv3+
 ----------------
@@ -137,22 +159,43 @@ tcl : TCL
 ----------------
 tk : TCL
 ----------------
+unzip : Info-ZIP
+----------------
+vim : Vim AND LGPL-2.1-or-later AND MIT AND GPL-1.0-only AND (GPL-2.0-only OR Vim) AND Apache-2.0 AND BSD-2-Clause AND BSD-3-Clause AND GPL-2.0-or-later AND GPL-3.0-or-later AND OPUBL-1.0 AND Apache-2.0 WITH Swift-exception
+----------------
 wget : GPLv3+
 ----------------
 which : GPLv3
 ----------------
-xfsprogs : GPL+ and LGPLv2+
+xfsprogs : GPL-1.0-or-later AND LGPL-2.1-or-later
 ----------------
 xmlto : GPLv2+
 ----------------
 xorg-x11-server-Xvfb : MIT and GPLv2
 ----------------
-xz-devel : LGPLv2+
+xorriso : GPL-2.0-or-later
 ----------------
-gitversion :https://github.com/GitTools/GitVersion/blob/master/LICENSE
+xz : GPLv2+ and Public Domain
 ----------------
-docker	:https://www.docker.com/legal/components-licenses
+xz-devel : Public Domain
 ----------------
-dotnet	:https://github.com/dotnet/core/blob/master/LICENSE.TXT
+zip : BSD
 ----------------
-
+git :https://github.com/git/git/blob/master/COPYING
+----------------
+aws-cli :https://github.com/aws/aws-cli/blob/v2/LICENSE.txt
+----------------
+aws-sam-cli :https://github.com/aws/aws-sam-cli/blob/develop/LICENSE
+----------------
+kubectl :https://github.com/kubernetes/kubernetes/blob/master/LICENSE
+----------------
+aws-iam-authenticator :https://github.com/kubernetes-sigs/aws-iam-authenticator/blob/master/LICENSE
+----------------
+eksctl :https://github.com/eksctl-io/eksctl/blob/main/LICENSE
+----------------
+ecs-cli :https://github.com/aws/amazon-ecs-cli/blob/mainline/LICENSE
+----------------
+dotnet :https://github.com/dotnet/core/blob/main/LICENSE.TXT
+----------------
+powershell :https://github.com/PowerShell/PowerShell/blob/master/LICENSE.txt
+----------------
