@@ -9,9 +9,9 @@ locally before committing your changes to build on the cloud.
 
 Start by pulling the signed local agent image from [public ECR](https://gallery.ecr.aws/codebuild/local-builds):
 
-For x86_64: `docker pull public.ecr.aws/codebuild/local-builds:latest`
+    docker pull public.ecr.aws/codebuild/local-builds:latest
 
-For ARM: `docker pull public.ecr.aws/codebuild/local-builds:aarch64`
+The image is based on Amazon Linux 2023 and `:latest` is a multi-arch image for `linux/amd64` and `linux/arm64`, so Docker pulls the variant matching your host. The `:aarch64` tag still points at the arm64 image for existing users.
 
 You can verify the SHA matches our [latest release](https://docs.aws.amazon.com/codebuild/latest/userguide/use-codebuild-agent.html#codebuild-agent-sha). Please allow at least an hour after a new version has been pushed for the updated SHA to be reflected in our documentation.
 
@@ -43,5 +43,7 @@ Download and use our codebuild_build.sh script to run your local builds.
   * Blank lines are ignored
   * File can be of type .env or .txt
   * There is no special handling of quotation marks, meaning they will be part of the VAL
+
+Use a build environment image matching the host architecture. Each run uses its own Docker Compose project and removes its containers and volumes on exit, so concurrent local builds don't interfere.
 
 Note that if you want to use an AWS CodeBuild Amazon Linux 2 curated image, you can pull it from [public ECR](https://gallery.ecr.aws/codebuild/amazonlinux2-x86_64-standard). If you want to use an Ubuntu-based curated image, you can build it locally on your machine by cloning this repository and performing a docker build on your choice of image.
