@@ -56,6 +56,7 @@ function usage {
 }
 
 image_flag=false
+local_agent_image="public.ecr.aws/codebuild/local-builds:latest"
 artifact_flag=false
 awsconfig_flag=false
 mount_src_dir_flag=false
@@ -96,7 +97,11 @@ then
     exit 1
 fi
 
-docker_command="docker run -it "
+docker_command="docker run -i "
+if [ -t 0 ] && [ -t 1 ]
+then
+    docker_command+="-t "
+fi
 if isOSWindows
 then
     docker_command+="-v //var/run/docker.sock:/var/run/docker.sock -e "
@@ -142,10 +147,7 @@ then
     docker_command+=" -v \"$environment_variable_file_dir:/LocalBuild/envFile/\" -e \"ENV_VAR_FILE=$environment_variable_file_basename\""
 fi
 
-if [ -n "$local_agent_image" ]
-then
-    docker_command+=" -e \"LOCAL_AGENT_IMAGE_NAME=$local_agent_image\""
-fi
+docker_command+=" -e \"LOCAL_AGENT_IMAGE_NAME=$local_agent_image\""
 
 if $awsconfig_flag
 then
@@ -182,12 +184,7 @@ else
     docker_command+=" -e \"INITIATOR=$USER\""
 fi
 
-if [ -n "$local_agent_image" ]
-then
-    docker_command+=" $local_agent_image"
-else
-    docker_command+=" public.ecr.aws/codebuild/local-builds:latest"
-fi
+docker_command+=" $local_agent_image"
 
 # Note we do not expose the AWS_SECRET_ACCESS_KEY or the AWS_SESSION_TOKEN
 exposed_command=$docker_command
